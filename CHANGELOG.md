@@ -2,6 +2,13 @@
 
 ## 🇻🇳 Tiếng Việt
 
+### 0.2.1 - 2026-11-16
+
+#### Đã sửa
+
+- Thêm `httpx` và `ruamel.yaml` vào phụ thuộc kiểm thử (`test`/`dev` và mọi dòng `pip install` trong CI): trước đây pytest collect của dàn test cần gateway thất bại với `No module named 'ruamel'`, vì `gateway.config`/`gateway.session` của hermes-agent import `hermes_yaml` (cần `ruamel.yaml`) và `agent.account_usage` (cần `httpx`) ở cấp module.
+- Nâng phiên bản lên `0.2.1` — fix-forward: tag `v0.2.0` được giữ nguyên tại chỗ theo nguyên tắc không sửa lịch sử.
+
 ### 0.2.0 - 2026-06-26
 
 #### Đã thêm
@@ -36,6 +43,13 @@
 ---
 
 ## 🇬🇧 English
+
+### 0.2.1 - 2026-11-16
+
+#### Fixed
+
+- Added `httpx` and `ruamel.yaml` to the test dependencies (`test`/`dev` extras and every CI `pip install` line): gateway-dependent pytest collection previously failed with `No module named 'ruamel'` because hermes-agent's `gateway.config`/`gateway.session` import `hermes_yaml` (needs `ruamel.yaml`) and `agent.account_usage` (needs `httpx`) at module level.
+- Version bump to `0.2.1` — fix-forward: the `v0.2.0` tag stays in place per the no-history-rewrite rule.
 
 ### 0.2.0 - 2026-06-26
 

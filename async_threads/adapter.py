@@ -1,4 +1,7 @@
-"""Gateway platform adapter for async-thread event ingress."""
+"""Gateway platform adapter for async-thread event ingress.
+
+Bộ chuyển đổi nền tảng gateway cho đầu vào sự kiện thread bất đồng bộ.
+"""
 
 from __future__ import annotations
 
@@ -30,12 +33,15 @@ logger = logging.getLogger(__name__)
 
 
 class DispatchEventError(RuntimeError):
+    """Dispatch failure carrying structured diagnostic detail / Lỗi chuyển phát kèm chi tiết chẩn đoán có cấu trúc."""
+
     def __init__(self, message: str, *, detail: dict[str, Any] | None = None):
         super().__init__(message)
         self.detail = detail or {}
 
 
 def check_requirements() -> bool:
+    """Return True when the optional aiohttp dependency is importable / Trả về True khi dependency tùy chọn aiohttp có thể import."""
     try:
         import aiohttp  # noqa: F401
     except Exception:
@@ -44,6 +50,7 @@ def check_requirements() -> bool:
 
 
 def validate_config(config: Any) -> bool:
+    """Return True when the plugin extra settings are valid integers / Trả về True khi các thiết lập extra của plugin là số nguyên hợp lệ."""
     extra = getattr(config, "extra", {}) or {}
     try:
         int(extra.get("port", 8765))
@@ -72,6 +79,7 @@ def _event_url_from_config(config: Any, *, host: str, port: int) -> str:
 
 
 def registry_path_from_config(config: Any) -> Path:
+    """Return the registry SQLite path from config or the Hermes home default / Trả về đường dẫn registry SQLite từ cấu hình hoặc mặc định Hermes home."""
     extra = getattr(config, "extra", {}) or {}
     configured = extra.get("registry_path")
     if configured:
@@ -84,6 +92,7 @@ def registry_path_from_config(config: Any) -> Path:
 
 
 def registry_from_config(config: Any) -> AsyncThreadRegistry:
+    """Build an AsyncThreadRegistry bound to the configured registry path / Xây dựng AsyncThreadRegistry gắn với đường dẫn registry đã cấu hình."""
     return AsyncThreadRegistry(registry_path_from_config(config))
 
 
@@ -155,6 +164,7 @@ def _compact_event_payload(payload: Any) -> dict[str, Any]:
 
 
 class AsyncThreadsAdapter:  # subclassed dynamically to keep imports test-friendly
+    """Placeholder rebound to the dynamically built adapter at import time / Lớp giữ chỗ được gắn lại thành adapter xây dựng động lúc import."""
     pass
 
 
@@ -164,7 +174,10 @@ def _build_adapter_base():
     from gateway.session import SessionSource, build_session_key
 
     class _AsyncThreadsAdapter(BasePlatformAdapter):
-        """HTTP receiver that injects authenticated events into existing sessions."""
+        """HTTP receiver that injects authenticated events into existing sessions.
+
+        Bộ nhận HTTP đưa các sự kiện đã xác thực vào các phiên hiện có.
+        """
 
         def __init__(self, config: Any):
             super().__init__(config, Platform("async_threads"))
@@ -190,6 +203,7 @@ def _build_adapter_base():
             self._source_binding_runner_task: asyncio.Task | None = None
 
         async def connect(self, *args: Any, **kwargs: Any) -> bool:
+            """Start the HTTP receiver and optional source-binding runner / Khởi động bộ nhận HTTP và runner gắn nguồn tùy chọn."""
             from aiohttp import web
 
             app = web.Application(client_max_size=self._max_body_bytes)
@@ -206,6 +220,7 @@ def _build_adapter_base():
             return True
 
         async def disconnect(self) -> None:
+            """Stop the receiver and release pending coalesced events / Dừng bộ nhận và giải phóng các sự kiện gộp đang chờ."""
             self._running = False
             if self._site is not None:
                 await self._site.stop()
@@ -233,9 +248,11 @@ def _build_adapter_base():
             self._coalesced_inflight.clear()
 
         async def send(self, chat_id: str, content: str, reply_to=None, metadata=None):
+            """Reject outbound sends; async_threads is ingress-only / Từ chối gửi đi; async_threads chỉ nhận sự kiện vào."""
             return SendResult(success=False, error="async_threads is an ingress-only platform")
 
         async def get_chat_info(self, chat_id: str) -> dict[str, Any]:
+            """Return basic chat info for the async_threads platform / Trả về thông tin chat cơ bản cho nền tảng async_threads."""
             return {"id": chat_id, "type": "async_threads", "name": "Async Threads"}
 
         async def _source_binding_runner_loop(self) -> None:
@@ -431,6 +448,7 @@ def _build_adapter_base():
             data: Mapping[str, Any],
             fields: Mapping[str, str],
         ) -> tuple[str, dict[str, Any]]:
+            """Deliver an authenticated event to the target platform adapter / Chuyển phát một sự kiện đã xác thực tới adapter nền tảng đích."""
             source = SessionSource.from_dict(handle.source)
             detail: dict[str, Any] = {
                 "policy": handle.policy,

@@ -1,4 +1,7 @@
-"""Shared source-binding event filter normalization helpers."""
+"""Shared source-binding event filter normalization helpers.
+
+Các trợ giúp chuẩn hóa bộ lọc sự kiện gắn nguồn dùng chung.
+"""
 
 from __future__ import annotations
 
@@ -25,6 +28,13 @@ def source_binding_event_types(
     accepts high-level aliases like Kanban eventKinds while the other validates
     only exact eventTypes, a binding can dry-run as emit-ready but fail at the
     listener boundary.
+
+    Giải quyết một bộ lọc gắn nguồn về các loại sự kiện ATH chính xác.
+
+    Cả kiểm tra tương thích và phép biến đổi nguồn đều cần chính xác dạng xem này.
+    Nếu một bên chấp nhận bí danh cấp cao như eventKinds của Kanban còn bên kia
+    chỉ xác thực eventTypes chính xác, một binding có thể dry-run đạt trạng thái
+    sẵn sàng phát nhưng lại thất bại tại biên listener.
     """
 
     exact = _string_list_from_keys(event_filter, ("eventTypes", "event_types", "allowedEventTypes", "allowed_event_types"))
@@ -45,7 +55,10 @@ def source_filter_allows_event(
     *,
     default_event_types: Iterable[str] = (),
 ) -> bool:
-    """Return whether a resolved source-binding filter permits an exact event type."""
+    """Return whether a resolved source-binding filter permits an exact event type.
+
+    Trả về liệu bộ lọc gắn nguồn đã giải quyết có cho phép một loại sự kiện chính xác hay không.
+    """
 
     allowed = source_binding_event_types(source, event_filter, default_event_types=default_event_types)
     return event_type in set(allowed) if allowed else True

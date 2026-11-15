@@ -5,6 +5,14 @@ This module is intentionally runner-free. It can read durable Hermes Kanban
 ``async-thread-event/v1`` envelopes, and produce dry-run reports. A future
 native source-binding runner can call these functions, sign with the existing
 emitter helper, and persist cursors after successful handling.
+
+Trình đọc gắn nguồn Kanban và biến đổi sự kiện ATH an toàn.
+
+Module này cố ý không kèm runner. Nó có thể đọc các hàng ``task_events`` Kanban
+bền vững của Hermes từ một DB bảng, ánh xạ các chuyển đổi đáng kể thành envelope
+``async-thread-event/v1``, và tạo báo cáo dry-run. Một runner gắn nguồn gốc
+trong tương lai có thể gọi các hàm này, ký bằng trợ giúp emitter hiện có, và lưu
+con trỏ sau khi xử lý thành công.
 """
 
 from __future__ import annotations
@@ -32,7 +40,10 @@ KANBAN_READ_FAILURE_EXCEPTIONS = (OSError, ValueError, sqlite3.Error)
 
 @dataclass(frozen=True)
 class KanbanTaskEvent:
-    """A compact, schema-tolerant view of one durable Kanban task_events row."""
+    """A compact, schema-tolerant view of one durable Kanban task_events row.
+
+    Một dạng xem gọn, dung sai schema của một hàng task_events Kanban bền vững.
+    """
 
     id: int
     task_id: str
@@ -51,7 +62,10 @@ def read_kanban_task_events(
     limit: int = 100,
     task_id: str | None = None,
 ) -> list[KanbanTaskEvent]:
-    """Read Kanban task_events rows after a cursor without mutating state."""
+    """Read Kanban task_events rows after a cursor without mutating state.
+
+    Đọc các hàng task_events của Kanban sau một con trỏ mà không thay đổi trạng thái.
+    """
 
     db_path = Path(str(board_db_path)).expanduser()
     if not db_path.exists():
@@ -102,7 +116,10 @@ def transform_kanban_task_event(
     event_filter: Mapping[str, Any] | None = None,
     coalesce: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Transform one Kanban event into a dry-run action and optional envelope."""
+    """Transform one Kanban event into a dry-run action and optional envelope.
+
+    Biến đổi một sự kiện Kanban thành hành động dry-run và envelope tùy chọn.
+    """
 
     board_name = _clean_board(board)
     producer = _clean_producer(producer_id)
@@ -161,7 +178,10 @@ def dry_run_kanban_source_binding(
     since_event_id: int | None = None,
     limit: int = 100,
 ) -> dict[str, Any]:
-    """Preview a Kanban source binding without sending or advancing its cursor."""
+    """Preview a Kanban source binding without sending or advancing its cursor.
+
+    Xem trước một binding nguồn Kanban mà không gửi hay đẩy con trỏ của nó.
+    """
 
     if binding.source != "kanban":
         return _invalid_binding_report(binding, "unsupported_source")
@@ -213,7 +233,10 @@ def kanban_read_failed_report(
     *,
     compatibility: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return the canonical dry-run report for Kanban DB read failures."""
+    """Return the canonical dry-run report for Kanban DB read failures.
+
+    Trả về báo cáo dry-run chuẩn tắc cho các lỗi đọc DB Kanban.
+    """
 
     return _invalid_binding_report(
         binding,

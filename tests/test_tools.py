@@ -5,6 +5,7 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import time
 from types import SimpleNamespace
 
@@ -451,8 +452,8 @@ async def test_generate_local_script_handoff_files_emit_signed_event_and_dedupe(
         "ATH_STATUS": "passed",
     }
     try:
-        first = await asyncio.to_thread(subprocess.run, ["python3", emitter_script], env=env, text=True, capture_output=True, timeout=20)
-        second = await asyncio.to_thread(subprocess.run, ["python3", emitter_script], env=env, text=True, capture_output=True, timeout=20)
+        first = await asyncio.to_thread(subprocess.run, [sys.executable, emitter_script], env=env, text=True, capture_output=True, timeout=20)
+        second = await asyncio.to_thread(subprocess.run, [sys.executable, emitter_script], env=env, text=True, capture_output=True, timeout=20)
     finally:
         await adapter.disconnect()
     assert first.returncode == 0, first.stderr

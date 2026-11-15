@@ -1,4 +1,7 @@
-"""Routing helpers for sending notices back to stored Hermes session sources."""
+"""Routing helpers for sending notices back to stored Hermes session sources.
+
+Các trợ giúp định tuyến để gửi thông báo trở lại các nguồn phiên Hermes đã lưu.
+"""
 
 from __future__ import annotations
 
@@ -29,6 +32,13 @@ def send_metadata_for_source(source: Any, *, reply_to_message_id: str | None = N
     centralizes usage here instead of hand-rolling ``{"thread_id": ...}`` at
     each send site. Issue #32 tracks replacing this shim with a stable public
     continuation/routing API once Hermes core provides one.
+
+    Trả về metadata theo nền tảng cho các lần gửi hướng tới một nguồn đã bắt được.
+
+    Hiện Hermes chỉ hé lộ hàm này như một trợ giúp riêng của gateway, nên plugin
+    tập trung việc dùng nó tại đây thay vì tự viết ``{"thread_id": ...}`` ở từng
+    nơi gửi. Issue #32 theo dõi việc thay shim này bằng API nối tiếp/định tuyến
+    công khai ổn định khi lõi Hermes cung cấp.
     """
     if callable(_core_thread_metadata_for_source):
         try:

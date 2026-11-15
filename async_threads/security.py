@@ -1,4 +1,7 @@
-"""Signature and payload validation helpers for async-thread events."""
+"""Signature and payload validation helpers for async-thread events.
+
+Các trợ giúp xác thực chữ ký và payload cho sự kiện thread bất đồng bộ.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +19,10 @@ DEFAULT_REPLAY_WINDOW_SECONDS = 5 * 60
 
 
 class EventValidationError(ValueError):
-    """Raised when an incoming async-thread event fails validation."""
+    """Raised when an incoming async-thread event fails validation.
+
+    Ném ra khi một sự kiện thread bất đồng bộ đến không vượt qua xác thực.
+    """
 
 
 def _reject_json_constant(constant: str) -> None:
@@ -24,6 +30,7 @@ def _reject_json_constant(constant: str) -> None:
 
 
 def parse_json_body(raw_body: bytes, *, max_bytes: int = MAX_BODY_BYTES) -> dict[str, Any]:
+    """Parse a raw body into a JSON object with size and constant checks / Parse thân dữ liệu thô thành đối tượng JSON có kiểm tra kích thước và hằng số."""
     if len(raw_body) > max_bytes:
         raise EventValidationError("body too large")
     try:
@@ -39,6 +46,7 @@ def parse_json_body(raw_body: bytes, *, max_bytes: int = MAX_BODY_BYTES) -> dict
 
 
 def signature_header(headers: Mapping[str, str]) -> str:
+    """Return the first non-empty signature header value found / Trả về giá trị header chữ ký không rỗng đầu tiên tìm thấy."""
     for key in (
         "X-Hermes-Signature-256",
         "X-Hermes-Signature",
@@ -51,6 +59,7 @@ def signature_header(headers: Mapping[str, str]) -> str:
 
 
 def verify_hmac_signature(raw_body: bytes, secret: str, supplied: str) -> bool:
+    """Verify an HMAC-SHA256 signature against the raw body / Xác minh chữ ký HMAC-SHA256 đối với thân dữ liệu thô."""
     if not secret or not supplied:
         return False
     supplied = supplied.strip().lower()
@@ -63,6 +72,7 @@ def verify_hmac_signature(raw_body: bytes, secret: str, supplied: str) -> bool:
 
 
 def event_field(data: Mapping[str, Any], path: str, *, required: bool = True) -> Any:
+    """Fetch a dotted-path field from event data, validating required fields / Lấy trường theo đường dẫn chấm từ dữ liệu sự kiện, xác thực các trường bắt buộc."""
     cur: Any = data
     for part in path.split("."):
         if not isinstance(cur, Mapping) or part not in cur:
@@ -81,6 +91,7 @@ def validate_timestamp(
     now: float | None = None,
     replay_window_seconds: int = DEFAULT_REPLAY_WINDOW_SECONDS,
 ) -> None:
+    """Validate that an event timestamp is well-formed and within the replay window / Xác thực dấu thời gian sự kiện có định dạng đúng và nằm trong cửa sổ phát lại."""
     if occurred_at is None or occurred_at == "":
         raise EventValidationError("missing occurredAt")
     now = time.time() if now is None else now
@@ -104,6 +115,7 @@ def validate_timestamp(
 
 
 def extract_envelope_fields(data: Mapping[str, Any]) -> dict[str, str]:
+    """Extract and truncate the standard envelope fields from an event / Trích xuất và cắt ngắn các trường envelope tiêu chuẩn từ một sự kiện."""
     version = str(event_field(data, "version"))
     if version != "async-thread-event/v1":
         raise EventValidationError("unsupported version")

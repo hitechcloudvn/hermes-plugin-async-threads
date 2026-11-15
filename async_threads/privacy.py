@@ -1,4 +1,7 @@
-"""Privacy helpers for hostile async-thread event text."""
+"""Privacy helpers for hostile async-thread event text.
+
+Các trợ giúp quyền riêng tư cho văn bản sự kiện thread bất đồng bộ có chủ đích xấu.
+"""
 
 from __future__ import annotations
 
@@ -74,6 +77,11 @@ def redact_secret_text(
 
     Input is bounded before regex passes so long hostile strings cannot turn
     redaction itself into the bottleneck.
+
+    Che các chuỗi con có dạng thông tin xác thực trong văn bản có chủ đích xấu.
+
+    Đầu vào được chặn biên trước các lượt regex để chuỗi xấu dài không biến
+    chính bước che dấu thành nút thắt cổ chai.
     """
     text = str(value or "")[: max(0, max_input_chars)]
     for pattern, replacement in _SECRET_PATTERNS:
@@ -84,6 +92,7 @@ def redact_secret_text(
 
 
 def redact_metadata_text(value: Any, *, max_chars: int = 200) -> str:
+    """Redact a short metadata value, hashing it if it looks sensitive / Che một giá trị metadata ngắn, băm nó nếu có vẻ nhạy cảm."""
     raw = str(value or "")
     redacted = redact_secret_text(raw, max_input_chars=max_chars, max_output_chars=max_chars)
     if "<redacted>" not in redacted and _SENSITIVE_WORD_RE.search(raw):
@@ -92,6 +101,7 @@ def redact_metadata_text(value: Any, *, max_chars: int = 200) -> str:
 
 
 def safe_event_id(value: Any) -> str:
+    """Return a truncated, redaction-safe rendering of an event id / Trả về dạng hiển thị an toàn, đã che và cắt ngắn của một mã sự kiện."""
     raw = str(value or "")
     if not raw:
         return ""
@@ -106,6 +116,12 @@ def sanitize_untrusted_value(value: Any, *, depth: int = 0) -> Any:
 
     This is for authenticated-but-hostile producer-controlled event fields before
     they enter prompts, visible notices, registry display surfaces, or logs.
+
+    Trả về giá trị an toàn với JSON, trong đó nội dung có dạng bí mật đã bị che.
+
+    Dùng cho các trường sự kiện do producer kiểm soát — đã xác thực nhưng vẫn có
+    thể hostile — trước khi chúng đi vào prompt, thông báo hiển thị, vùng hiển thị
+    registry, hoặc log.
     """
     if depth > 8:
         return "<max-depth>"

@@ -1,4 +1,7 @@
-"""Pip entry point for hermes-plugin-async-threads."""
+"""Pip entry point for hermes-plugin-async-threads.
+
+Điểm vào pip cho hermes-plugin-async-threads.
+"""
 
 from __future__ import annotations
 

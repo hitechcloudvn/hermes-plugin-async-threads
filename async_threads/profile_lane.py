@@ -1,4 +1,7 @@
-"""Helpers for producer-side ATH profile-lane events."""
+"""Helpers for producer-side ATH profile-lane events.
+
+Các trợ giúp cho sự kiện profile-lane ATH phía producer.
+"""
 
 from __future__ import annotations
 
@@ -42,6 +45,12 @@ def build_profile_lane_event(
     This helper is producer-side: it does not trust or execute payload text. It
     simply normalizes stable handles and defaults the event to compact tail mode
     so long-running lane transcripts stay in logs instead of prompts.
+
+    Xây dựng thân sự kiện đã ký dạng gọn cho một profile lane chạy nền.
+
+    Trợ giúp này thuộc phía producer: nó không tin cũng không thực thi văn bản
+    payload. Nó chỉ chuẩn hóa các handle ổn định và đặt sự kiện về chế độ tail
+    gọn mặc định để bản ghi lane chạy dài nằm trong log thay vì prompt.
     """
     tail_mode = tail_mode if tail_mode in {"none", "compact", "debug"} else DEFAULT_PROFILE_LANE_TAIL_MODE
     phase = event_type.rsplit(".", 1)[-1]
@@ -79,15 +88,18 @@ def build_profile_lane_event(
 
 
 def canonical_event_bytes(event: Mapping[str, Any]) -> bytes:
+    """Serialize an event to canonical JSON bytes for signing / Chuyển sự kiện thành byte JSON chuẩn tắc để ký."""
     return json.dumps(event, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
 def sign_event(event: Mapping[str, Any], secret: str) -> str:
+    """Return the HMAC-SHA256 signature for an event / Trả về chữ ký HMAC-SHA256 cho một sự kiện."""
     digest = hmac.new(secret.encode("utf-8"), canonical_event_bytes(event), hashlib.sha256).hexdigest()
     return f"sha256={digest}"
 
 
 def emit_signed_event(*, url: str, event: Mapping[str, Any], secret: str, timeout: float = 20) -> tuple[int, str]:
+    """POST a signed event to the receiver URL, returning status and body / Gửi sự kiện đã ký tới URL nhận bằng POST, trả về mã trạng thái và thân phản hồi."""
     raw = canonical_event_bytes(event)
     request = urllib.request.Request(
         url,
@@ -105,6 +117,7 @@ def emit_signed_event(*, url: str, event: Mapping[str, Any], secret: str, timeou
 
 
 def load_registry_handle(registry_path: str | Path, thread_key: str) -> tuple[str, str]:
+    """Load an enabled handle's producer id and secret from the SQLite registry / Nạp mã producer và bí mật của một handle đang bật từ registry SQLite."""
     import sqlite3
 
     con = sqlite3.connect(Path(registry_path).expanduser())

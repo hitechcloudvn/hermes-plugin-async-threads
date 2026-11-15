@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/hitechcloud-vietnam/hermes-plugin-async-threads/docs/schemas/async-thread-event-v1.schema.json",
+  "$id": "https://github.com/hitechcloudvn/hermes-plugin-async-threads/docs/schemas/async-thread-event-v1.schema.json",
   "title": "Async Thread Event v1",
   "description": "Producer-facing event envelope for hermes-plugin-async-threads.",
   "type": "object",

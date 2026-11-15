@@ -134,7 +134,7 @@ def test_render_event_message_redacts_hostile_payload_before_prompt_text():
     text = render_event_message(
         {
             "subject": {
-                "repo": "hitechcloud-vietnam/hermes-plugin-async-threads",
+                "repo": "hitechcloudvn/hermes-plugin-async-threads",
                 "api_key": "subject-key",
                 "note": "safe note",
             },
@@ -237,7 +237,7 @@ def test_finished_event_defaults_to_compact_tail_without_raw_transcript():
                 "lane": "issue17",
                 "verdict": "passed",
                 "head_sha": "13df23b",
-                "pr_url": "https://github.com/hitechcloud-vietnam/hermes-plugin-async-threads/pull/20",
+                "pr_url": "https://github.com/hitechcloudvn/hermes-plugin-async-threads/pull/20",
                 "changed_files": ["async_threads/rendering.py"],
                 "verification": "36 passed",
                 "log_path": "/tmp/ath/issue17.log",

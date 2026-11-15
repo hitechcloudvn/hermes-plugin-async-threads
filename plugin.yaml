@@ -1,7 +1,7 @@
 name: async-threads
 version: 0.2.0
-description: Event-driven async thread continuation for Hermes gateway sessions.
-author: Donovan Yohan / Hermes Agent
+description: "Event-driven async thread continuation for Hermes gateway sessions / Tiếp tục thread bất đồng bộ theo sự kiện cho các phiên gateway của Hermes"
+author: "Nguyễn Thanh An <thanhan92f1@gmail.com> (HiTechCloud.VN)"
 kind: platform
 provides_hooks:
   - pre_gateway_dispatch

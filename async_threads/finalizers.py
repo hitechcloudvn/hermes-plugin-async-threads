@@ -4,6 +4,13 @@ This module intentionally does not import ``hermes_workflows``. Dynamic
 Workflows owns the generic registry/runner contract; ATH owns concrete ATH
 cleanup actions. Hosts can register ``AthFinalizerAdapter.retire_listener`` with
 ``ResourceFinalizerRegistry`` under ``ath.listener.retire``.
+
+Các handler finalizer tài nguyên của Dynamic Workflows cho Async Threads.
+
+Module này cố ý không import ``hermes_workflows``. Dynamic Workflows sở hữu hợp
+đồng registry/runner tổng quát; ATH sở hữu các hành động dọn dẹp ATH cụ thể.
+Host có thể đăng ký ``AthFinalizerAdapter.retire_listener`` với
+``ResourceFinalizerRegistry`` dưới ``ath.listener.retire``.
 """
 
 from __future__ import annotations
@@ -26,6 +33,12 @@ class AthFinalizerAdapter:
     Parameters are intentionally ATH-native. The adapter returns the bounded
     ``{"ok", "summary", "evidence"}`` shape expected by Dynamic Workflows but
     does not depend on that package at import time.
+
+    Adapter dọn dẹp ATH có thể gọi cho các finalizer của Dynamic Workflows.
+
+    Các tham số cố ý theo dạng thuần ATH. Adapter trả về cấu trúc có biên
+    ``{"ok", "summary", "evidence"}`` mà Dynamic Workflows mong đợi nhưng không
+    phụ thuộc gói đó tại thời điểm import.
     """
 
     registry: AsyncThreadRegistry
@@ -33,9 +46,11 @@ class AthFinalizerAdapter:
     owner_user_id: str = ""
 
     def __call__(self, context: dict[str, Any]) -> dict[str, Any]:
+        """Dispatch to retire_listener / Chuyển tiếp tới retire_listener."""
         return self.retire_listener(context)
 
     def retire_listener(self, context: dict[str, Any]) -> dict[str, Any]:
+        """Retire an ATH listener and remove its secret material when appropriate / Vô hiệu hóa một listener ATH và xóa vật liệu bí mật của nó khi phù hợp."""
         context_map = _mapping(context)
         finalizer = _mapping(context_map.get("finalizer"))
         action = str(finalizer.get("action") or "")
@@ -117,7 +132,10 @@ def build_ath_finalizer_adapter(
     secret_root: str | Path | None = None,
     owner_user_id: str = "",
 ) -> AthFinalizerAdapter:
-    """Build an ATH finalizer adapter from explicit registry or plugin config."""
+    """Build an ATH finalizer adapter from explicit registry or plugin config.
+
+    Xây dựng một adapter finalizer ATH từ registry tường minh hoặc cấu hình plugin.
+    """
 
     if registry is not None:
         resolved_registry = registry
@@ -151,6 +169,13 @@ def register_ath_finalizers(
     ``finalizer_registry`` only needs a ``register(action, handler, replace=...)``
     method. This avoids a hard dependency on ``hermes_workflows`` while still
     giving hosts a one-line integration helper.
+
+    Đăng ký các hành động dọn dẹp ATH trên một registry kiểu Dynamic Workflows.
+
+    ``finalizer_registry`` chỉ cần một phương thức
+    ``register(action, handler, replace=...)``. Điều này tránh phụ thuộc cứng vào
+    ``hermes_workflows`` trong khi vẫn cung cấp cho host một trợ giúp tích hợp
+    gọn một dòng.
     """
 
     adapter = build_ath_finalizer_adapter(

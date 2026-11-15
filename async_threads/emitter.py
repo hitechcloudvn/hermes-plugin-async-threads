@@ -4,6 +4,13 @@ The receiver owns authentication and delivery. This module owns the producer
 side: build the stable v1 envelope, encode canonical JSON bytes, sign those
 exact bytes from ``ATH_SECRET_FILE``, POST them, and classify the receiver
 response without printing secret material.
+
+Các trợ giúp phía producer cho việc phát sự kiện thread bất đồng bộ đã ký.
+
+Bên nhận sở hữu việc xác thực và chuyển phát. Module này sở hữu phía producer:
+xây envelope v1 ổn định, mã hóa byte JSON chuẩn tắc, ký chính xác các byte đó
+từ ``ATH_SECRET_FILE``, gửi POST, và phân loại phản hồi của bên nhận mà không
+in ra vật liệu bí mật.
 """
 
 from __future__ import annotations
@@ -31,7 +38,10 @@ RETRYABLE_HTTP_STATUSES = {408, 409, 425, 429, 500, 502, 503, 504}
 
 @dataclass(frozen=True)
 class EmitResult:
-    """Public, secret-redacted result of an emitter attempt."""
+    """Public, secret-redacted result of an emitter attempt.
+
+    Kết quả công khai, đã che bí mật, của một lần thử phát sự kiện.
+    """
 
     success: bool
     retryable: bool
@@ -42,6 +52,7 @@ class EmitResult:
     error: str = ""
 
     def to_public_dict(self) -> dict[str, Any]:
+        """Convert the result to a public dict / Chuyển kết quả thành dict công khai."""
         result: dict[str, Any] = {
             "success": self.success,
             "retryable": self.retryable,
@@ -58,6 +69,7 @@ class EmitResult:
 
 
 def utc_now_iso() -> str:
+    """Return the current UTC time as a compact ISO-8601 string / Trả về thời gian UTC hiện tại dưới dạng chuỗi ISO-8601 gọn."""
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
@@ -74,7 +86,10 @@ def build_event_envelope(
     tail_mode: str = "compact",
     extra: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build an ``async-thread-event/v1`` envelope with compact safe defaults."""
+    """Build an ``async-thread-event/v1`` envelope with compact safe defaults.
+
+    Xây dựng một envelope ``async-thread-event/v1`` với các mặc định gọn, an toàn.
+    """
 
     event: dict[str, Any] = {
         "version": EVENT_VERSION,
@@ -105,7 +120,10 @@ def validate_event_envelope(
     expected_producer_id: str = "",
     check_replay_window: bool = False,
 ) -> dict[str, str]:
-    """Validate the stable producer envelope and optional local scope metadata."""
+    """Validate the stable producer envelope and optional local scope metadata.
+
+    Xác thực envelope ổn định của producer và metadata phạm vi cục bộ tùy chọn.
+    """
 
     fields = extract_envelope_fields(event)
     if allowed_event_types and fields["event_type"] not in set(str(item) for item in allowed_event_types):
@@ -124,14 +142,20 @@ def validate_event_envelope(
 
 
 def canonical_json_bytes(event: Mapping[str, Any]) -> bytes:
-    """Return the canonical UTF-8 bytes producers sign and send."""
+    """Return the canonical UTF-8 bytes producers sign and send.
+
+    Trả về các byte UTF-8 chuẩn tắc mà producer ký và gửi.
+    """
 
     validate_event_envelope(event)
     return json.dumps(event, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def read_secret_file(secret_file: str | os.PathLike[str] | None = None) -> str:
-    """Read the exact ATH secret text from a file path or ``ATH_SECRET_FILE``."""
+    """Read the exact ATH secret text from a file path or ``ATH_SECRET_FILE``.
+
+    Đọc chính xác văn bản bí mật ATH từ một đường dẫn file hoặc ``ATH_SECRET_FILE``.
+    """
 
     path_text = str(secret_file or os.environ.get("ATH_SECRET_FILE", ""))
     if not path_text:
@@ -141,6 +165,7 @@ def read_secret_file(secret_file: str | os.PathLike[str] | None = None) -> str:
 
 
 def sign_bytes(raw_body: bytes, secret: str) -> str:
+    """Return the HMAC-SHA256 signature header value for raw body bytes / Trả về giá trị header chữ ký HMAC-SHA256 cho các byte thân thô."""
     if not secret:
         raise EventValidationError("ATH secret is required")
     digest = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
@@ -148,6 +173,7 @@ def sign_bytes(raw_body: bytes, secret: str) -> str:
 
 
 def signed_headers(raw_body: bytes, secret: str) -> dict[str, str]:
+    """Build the request headers including the signature header / Xây dựng các header yêu cầu kèm header chữ ký."""
     return {"Content-Type": "application/json", SIGNATURE_HEADER: sign_bytes(raw_body, secret)}
 
 
@@ -158,7 +184,10 @@ def dry_run_metadata(
     url: str = "",
     secret_file: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
-    """Return validate/dry-run metadata without raw secret bytes or HMAC values."""
+    """Return validate/dry-run metadata without raw secret bytes or HMAC values.
+
+    Trả về metadata validate/dry-run mà không kèm byte bí mật thô hay giá trị HMAC.
+    """
 
     raw = canonical_json_bytes(event) if raw_body is None else raw_body
     fields = validate_event_envelope(event)
@@ -186,7 +215,10 @@ def classify_receiver_response(
     error: str = "",
     redact_values: tuple[str, ...] | list[str] = (),
 ) -> EmitResult:
-    """Classify ATH receiver responses for idempotent producer retry logic."""
+    """Classify ATH receiver responses for idempotent producer retry logic.
+
+    Phân loại phản hồi của bên nhận ATH cho logic thử lại idempotent phía producer.
+    """
 
     body_text, parsed_status = _body_text_and_status(body)
     body_text = _redact_response_text(body_text, redact_values=redact_values)
@@ -217,7 +249,10 @@ def emit_event(
     timeout: float = 20,
     dry_run: bool = False,
 ) -> EmitResult | dict[str, Any]:
-    """Sign and POST an event, or return dry-run metadata without posting."""
+    """Sign and POST an event, or return dry-run metadata without posting.
+
+    Ký và gửi POST một sự kiện, hoặc trả về metadata dry-run mà không gửi.
+    """
 
     resolved_secret = secret or ""
     try:
@@ -264,6 +299,7 @@ def _local_config_error_result(error: str, *, redact_values: tuple[str, ...] | l
 
 
 def exit_code_for_result(result: EmitResult | Mapping[str, Any]) -> int:
+    """Map a result to a process exit code (0 ok, 75 retryable, 1 failure) / Ánh xạ kết quả thành mã thoát tiến trình (0 thành công, 75 thử lại được, 1 lỗi)."""
     if isinstance(result, EmitResult):
         if result.success:
             return 0

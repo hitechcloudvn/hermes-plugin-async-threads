@@ -1,4 +1,7 @@
-"""Continuation policy metadata for agent-queue async-thread events."""
+"""Continuation policy metadata for agent-queue async-thread events.
+
+Metadata chính sách nối tiếp cho các sự kiện thread bất đồng bộ trong hàng agent.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +26,14 @@ class ContinuationPolicy:
     callers that require a hard cap can set ``fail_closed_without_core_bounds``
     so dispatch returns a retryable failure instead of starting an unbounded
     continuation.
+
+    Ý định nối tiếp có giới hạn được lưu cùng một listener.
+
+    Lõi Hermes hiện chưa hé lộ giới hạn runtime cục bộ theo từng sự kiện mà plugin
+    này có thể áp dụng khi gọi ``handle_message`` của adapter nền tảng. Vì vậy
+    chính sách theo mặc định chỉ là metadata tường minh; người gọi cần giới hạn
+    cứng có thể đặt ``fail_closed_without_core_bounds`` để dispatch trả về lỗi
+    có thể thử lại thay vì bắt đầu một lần nối tiếp không giới hạn.
     """
 
     max_turns: int = DEFAULT_MAX_TURNS
@@ -33,6 +44,7 @@ class ContinuationPolicy:
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any] | None) -> "ContinuationPolicy":
+        """Build a policy from a mapping with bounded, normalized fields / Xây dựng chính sách từ một mapping với các trường được chuẩn hóa và chặn biên."""
         value = value or {}
         return cls(
             max_turns=_bounded_int(value.get("max_turns", value.get("maxTurns")), DEFAULT_MAX_TURNS, 1, MAX_ALLOWED_TURNS),
@@ -56,6 +68,7 @@ class ContinuationPolicy:
 
     @classmethod
     def from_json(cls, value: str | None) -> "ContinuationPolicy":
+        """Build a policy from a JSON string, falling back to defaults / Xây dựng chính sách từ chuỗi JSON, quay về mặc định khi lỗi."""
         if not value:
             return cls()
         import json
@@ -67,6 +80,7 @@ class ContinuationPolicy:
         return cls.from_mapping(parsed if isinstance(parsed, Mapping) else {})
 
     def to_mapping(self) -> dict[str, Any]:
+        """Serialize the policy to a plain mapping / Chuyển chính sách thành mapping thuần."""
         return {
             "max_turns": self.max_turns,
             "max_tool_calls": self.max_tool_calls,
@@ -76,6 +90,7 @@ class ContinuationPolicy:
         }
 
     def public_summary(self, *, core_enforced: bool = False) -> dict[str, Any]:
+        """Return a public-facing summary of the policy / Trả về tóm tắt công khai của chính sách."""
         return {
             "maxTurns": self.max_turns,
             "maxToolCalls": self.max_tool_calls,
@@ -86,6 +101,7 @@ class ContinuationPolicy:
         }
 
     def to_json(self) -> str:
+        """Serialize the policy to a compact JSON string / Chuyển chính sách thành chuỗi JSON gọn."""
         import json
 
         return json.dumps(self.to_mapping(), sort_keys=True, separators=(",", ":"), ensure_ascii=False)

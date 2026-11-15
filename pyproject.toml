@@ -6,11 +6,18 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [
-  { name = "Donovan Yohan" }
+  { name = "Nguyễn Thanh An", email = "thanhan92f1@gmail.com" }
 ]
 dependencies = [
   "aiohttp>=3.9",
 ]
+
+[project.urls]
+Homepage = "https://github.com/hitechcloudvn/hermes-plugin-async-threads"
+Repository = "https://github.com/hitechcloudvn/hermes-plugin-async-threads"
+Issues = "https://github.com/hitechcloudvn/hermes-plugin-async-threads/issues"
+Changelog = "https://github.com/hitechcloudvn/hermes-plugin-async-threads/blob/main/CHANGELOG.md"
+Documentation = "https://gitlab.com/hitechcloudvn/hermes-plugin-async-threads"
 
 [project.optional-dependencies]
 test = [

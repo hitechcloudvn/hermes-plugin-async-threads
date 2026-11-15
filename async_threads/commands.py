@@ -1,4 +1,7 @@
-"""Gateway /ath command interception for listener management."""
+"""Gateway /ath command interception for listener management.
+
+Chặn các lệnh /ath của gateway để quản lý listener.
+"""
 
 from __future__ import annotations
 
@@ -47,11 +50,12 @@ commands:
 
 
 def ath_help(raw_args: str = "") -> str:
+    """Return the /ath usage text / Trả về hướng dẫn sử dụng /ath."""
     return USAGE
 
 
 def handle_pre_gateway_dispatch(**kwargs):
-    """Intercept /ath commands before normal dispatch so we can capture source."""
+    """Intercept /ath commands before normal dispatch so we can capture source. / Chặn các lệnh /ath trước khi chuyển phát bình thường để có thể nắm được nguồn."""
     event = kwargs.get("event")
     gateway = kwargs.get("gateway")
     if event is None or gateway is None:

@@ -1,4 +1,7 @@
-"""Async-thread continuation plugin internals."""
+"""Async-thread continuation plugin internals.
+
+Nội bộ plugin nối tiếp thread bất đồng bộ.
+"""
 
 from .finalizers import (
     ATH_FINALIZER_ACTIONS,

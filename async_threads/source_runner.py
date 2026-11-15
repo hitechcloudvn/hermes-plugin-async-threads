@@ -5,6 +5,14 @@ configured upstream source cursor, persists an outbox row before attempting an
 ATH emit, and only advances the binding cursor after the outbox row reaches a
 terminal-safe state. Retrying a pending row reuses the same ATH event id, so a
 send-before-mark crash reconciles through the receiver's duplicate response.
+
+Runner gắn nguồn gốc cho các cầu producer ATH bền vững.
+
+Runner cố ý do plugin sở hữu thay vì do cron sở hữu: nó đọc con trỏ nguồn
+upstream đã cấu hình, lưu một hàng outbox trước khi thử phát ATH, và chỉ đẩy
+con trỏ binding sau khi hàng outbox đạt trạng thái an toàn đầu-cuối. Việc thử
+lại một hàng đang chờ dùng lại cùng mã sự kiện ATH, nên sự cố gửi-trước-đánh-dấu
+được hòa giải qua phản hồi trùng lặp của bên nhận.
 """
 
 from __future__ import annotations
@@ -32,7 +40,10 @@ TERMINAL_SAFE_OUTBOX_STATUSES = {"succeeded", "duplicate", "suppressed", "coales
 
 @dataclass(frozen=True)
 class SourceBindingRunConfig:
-    """One-shot runner configuration."""
+    """One-shot runner configuration.
+
+    Cấu hình runner chạy một lần.
+    """
 
     event_url: str
     board_db_path: str | Path | None = None
@@ -47,7 +58,10 @@ def run_source_binding_once(
     config: SourceBindingRunConfig,
     emit: EmitCallable = emit_event,
 ) -> dict[str, Any]:
-    """Run one bounded source-binding batch and return redacted diagnostics."""
+    """Run one bounded source-binding batch and return redacted diagnostics.
+
+    Chạy một đợt gắn nguồn có giới hạn và trả về chẩn đoán đã che.
+    """
 
     if binding.source != "kanban":
         return _runner_report(binding, ok=False, health="invalid_binding", error="unsupported_source")
@@ -206,7 +220,10 @@ def source_binding_runner_status(
     binding: AsyncThreadSourceBinding,
     board_db_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Return redacted runner diagnostics without mutating source or cursor."""
+    """Return redacted runner diagnostics without mutating source or cursor.
+
+    Trả về chẩn đoán runner đã che mà không thay đổi nguồn hoặc con trỏ.
+    """
 
     compatibility = registry.source_binding_compatibility(binding)
     outbox = registry.source_binding_outbox_status(binding_id=binding.binding_id)
@@ -268,7 +285,10 @@ def _emit_result_dict(result: EmitResult | Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _emit_failure_diagnostic(result: Mapping[str, Any]) -> str:
-    """Return a compact failure classification without raw receiver body text."""
+    """Return a compact failure classification without raw receiver body text.
+
+    Trả về phân loại lỗi gọn mà không kèm thân phản hồi thô của bên nhận.
+    """
 
     try:
         http_status = int(result.get("httpStatus"))
@@ -282,7 +302,10 @@ def _emit_failure_diagnostic(result: Mapping[str, Any]) -> str:
 
 
 def _safe_diagnostic_fragment(value: Any) -> str:
-    """Keep only short enum-like status values in durable diagnostics."""
+    """Keep only short enum-like status values in durable diagnostics.
+
+    Chỉ giữ các giá trị trạng thái dạng enum ngắn trong chẩn đoán bền vững.
+    """
 
     redacted = redact_metadata_text(value, max_chars=64).strip().lower()
     if not redacted or redacted.startswith("redacted:") or "<redacted>" in redacted or len(redacted) > 32:

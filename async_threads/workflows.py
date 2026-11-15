@@ -1,4 +1,7 @@
-"""Generic workflow-stage primitives for async-thread events."""
+"""Generic workflow-stage primitives for async-thread events.
+
+Các nguyên thủy giai đoạn workflow tổng quát cho sự kiện thread bất đồng bộ.
+"""
 
 from __future__ import annotations
 
@@ -33,6 +36,8 @@ PASSED_EVIDENCE_STATUS = "passed"
 
 @dataclass(frozen=True)
 class WorkflowPolicy:
+    """Gate ordering and candidate rules for workflow tracking / Thứ tự gate và quy tắc ứng viên cho theo dõi workflow."""
+
     gate_order: tuple[str, ...] = ()
     gate_mode: str = "serial"
     stale_on_artifact_change: tuple[str, ...] = ()
@@ -40,6 +45,7 @@ class WorkflowPolicy:
 
     @classmethod
     def from_json(cls, value: str | None) -> "WorkflowPolicy":
+        """Build a policy from a JSON string, falling back to defaults / Xây dựng chính sách từ chuỗi JSON, quay về mặc định khi lỗi."""
         if not value:
             return cls()
         try:
@@ -50,6 +56,7 @@ class WorkflowPolicy:
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any] | None) -> "WorkflowPolicy":
+        """Build a policy from a mapping with normalized gate fields / Xây dựng chính sách từ mapping với các trường gate được chuẩn hóa."""
         value = value or {}
         mode = str(value.get("gate_mode") or value.get("mode") or "serial").lower()
         if mode not in {"serial", "parallel"}:
@@ -62,6 +69,7 @@ class WorkflowPolicy:
         )
 
     def to_json(self) -> str:
+        """Serialize the policy to a compact JSON string / Chuyển chính sách thành chuỗi JSON gọn."""
         return json.dumps(
             {
                 "gate_order": list(self.gate_order),
@@ -80,6 +88,12 @@ def normalize_workflow_event(data: Any, fields: Mapping[str, str]) -> dict[str, 
     Missing workflow data is fine: ordinary ATH events stay as wakeups. When a
     workflow id is present, all untrusted producer values are sanitized before
     persistence or diagnostics.
+
+    Trích xuất các trường workflow không phụ thuộc producer từ một sự kiện đã xác thực.
+
+    Thiếu dữ liệu workflow không sao: các sự kiện ATH thông thường vẫn hoạt động
+    như tín hiệu đánh thức. Khi có workflow id, mọi giá trị producer không đáng
+    tin đều được làm sạch trước khi lưu trữ hoặc chẩn đoán.
     """
     if not isinstance(data, Mapping):
         return None
@@ -125,6 +139,7 @@ def apply_workflow_transition(
     policy: WorkflowPolicy,
     now: str,
 ) -> dict[str, Any]:
+    """Apply an incoming workflow event to previous state, marking stale evidence / Áp dụng một sự kiện workflow đến vào trạng thái trước đó, đánh dấu bằng chứng cũ."""
     evidence = _evidence_map(previous.get("evidence") if previous else None)
     artifact = event.get("artifact") or (previous.get("artifact") if previous else {}) or {}
     artifact_fingerprint = event.get("artifact_fingerprint") or (previous.get("artifact_fingerprint") if previous else "") or ""
@@ -181,6 +196,7 @@ def apply_workflow_transition(
 
 
 def compute_gates(*, policy: WorkflowPolicy, evidence: Mapping[str, Any], candidate: Mapping[str, Any]) -> dict[str, Any]:
+    """Compute serial/parallel gate states from evidence and candidate readiness / Tính trạng thái các gate tuần tự/song song từ bằng chứng và độ sẵn sàng của ứng viên."""
     gate_order = list(policy.gate_order)
     gate_set = list(dict.fromkeys(gate_order + sorted(evidence.keys())))
     candidate_ready = _candidate_ready(candidate)
@@ -238,6 +254,7 @@ def compute_gates(*, policy: WorkflowPolicy, evidence: Mapping[str, Any], candid
 
 
 def fingerprint_json(value: Any) -> str:
+    """Return a short stable fingerprint for a JSON-serializable value / Trả về dấu vân tay ngắn, ổn định cho một giá trị có thể serialize JSON."""
     if not value:
         return ""
     rendered = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)

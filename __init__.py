@@ -1,4 +1,7 @@
-"""Hermes async-thread continuation plugin."""
+"""Hermes async-thread continuation plugin.
+
+Plugin nối tiếp thread bất đồng bộ của Hermes.
+"""
 
 from __future__ import annotations
 

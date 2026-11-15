@@ -1,4 +1,7 @@
-"""SQLite registry for async-thread handles and event de-dupe."""
+"""SQLite registry for async-thread handles and event de-dupe.
+
+Sổ đăng ký SQLite cho các handle thread bất đồng bộ và khử trùng lặp sự kiện.
+"""
 
 from __future__ import annotations
 
@@ -117,11 +120,13 @@ UNSAFE_DETAIL_KEY_RE = re.compile(
 
 
 def utc_now() -> str:
+    """Return the current UTC timestamp in registry ISO format / Trả về dấu thời gian UTC hiện tại theo định dạng ISO của registry."""
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
 @dataclass(frozen=True)
 class AsyncThreadHandle:
+    """Immutable record for one registered async-thread listener handle / Bản ghi bất biến cho một handle listener thread bất đồng bộ đã đăng ký."""
     thread_key: str
     source: dict[str, Any]
     producer_id: str
@@ -143,19 +148,23 @@ class AsyncThreadHandle:
 
     @property
     def platform(self) -> str:
+        """Platform name from the handle's source mapping / Tên nền tảng từ ánh xạ nguồn của handle."""
         return str(self.source.get("platform") or "")
 
     @property
     def chat_id(self) -> str:
+        """Chat id from the handle's source mapping / Mã chat từ ánh xạ nguồn của handle."""
         return str(self.source.get("chat_id") or "")
 
     @property
     def thread_id(self) -> str:
+        """Thread id from the handle's source mapping / Mã thread từ ánh xạ nguồn của handle."""
         return str(self.source.get("thread_id") or "")
 
 
 @dataclass(frozen=True)
 class AsyncThreadEventLog:
+    """Stored outcome row for one observed async-thread event / Hàng kết quả đã lưu cho một sự kiện thread bất đồng bộ đã quan sát."""
     id: int
     producer_id: str
     event_id: str
@@ -169,6 +178,7 @@ class AsyncThreadEventLog:
 
 @dataclass(frozen=True)
 class AsyncThreadWorkflowState:
+    """Persisted Dynamic Workflow state for one thread and workflow / Trạng thái Dynamic Workflow đã lưu cho một thread và một workflow."""
     thread_key: str
     workflow_id: str
     stage: str
@@ -186,6 +196,7 @@ class AsyncThreadWorkflowState:
 
 @dataclass(frozen=True)
 class AsyncThreadSourceBinding:
+    """Durable source-binding record linking an upstream source to a listener / Bản ghi gắn nguồn bền vững liên kết một nguồn thượng lưu với một listener."""
     binding_id: str
     owner_user_id: str
     source: str
@@ -208,6 +219,12 @@ class AsyncThreadRegistry:
     The DB intentionally stores producer secrets for the MVP because the event
     receiver needs to validate per-handle HMAC signatures. Command and model-tool
     surfaces expose secret-file references only, not literal secret values.
+
+    Sổ đăng ký listener bền vững.
+
+    DB cố ý lưu bí mật producer trong MVP vì bộ nhận sự kiện cần xác thực chữ ký
+    HMAC theo từng handle. Các bề mặt lệnh và công cụ mô hình chỉ lộ tham chiếu
+    tệp bí mật, không lộ giá trị bí mật trực tiếp.
     """
 
     def __init__(self, path: str | Path):
@@ -363,6 +380,7 @@ class AsyncThreadRegistry:
         continuation_policy: ContinuationPolicy | dict[str, Any] | None = None,
         lifecycle_policy: LifecyclePolicy | dict[str, Any] | None = None,
     ) -> AsyncThreadHandle:
+        """Create and persist a new listener handle with a fresh secret / Tạo và lưu một handle listener mới với bí mật mới."""
         producer_id = _clean_token(producer_id, default="default")
         policy = policy if policy in {"agent_queue", "direct"} else "agent_queue"
         ack_mode = ack_mode if ack_mode in {"none", "brief", "debug"} else "none"
@@ -409,6 +427,7 @@ class AsyncThreadRegistry:
         return self.get_handle(thread_key)  # type: ignore[return-value]
 
     def get_handle(self, thread_key: str) -> AsyncThreadHandle | None:
+        """Return one handle by thread key or None / Trả về một handle theo thread key hoặc None."""
         with self._connect() as conn:
             row = conn.execute(
                 "select * from async_thread_handles where thread_key = ?",
@@ -422,6 +441,7 @@ class AsyncThreadRegistry:
         owner_user_id: str | None = None,
         include_disabled: bool = True,
     ) -> list[AsyncThreadHandle]:
+        """List handles, optionally filtered by owner and enabled state / Liệt kê các handle, tùy chọn lọc theo chủ sở hữu và trạng thái bật."""
         sql = "select * from async_thread_handles"
         clauses: list[str] = []
         params: list[Any] = []
@@ -438,6 +458,7 @@ class AsyncThreadRegistry:
         return [_row_to_handle(row) for row in rows]
 
     def count_handles(self, *, owner_user_id: str | None = None) -> int:
+        """Count handles, optionally scoped to one owner / Đếm các handle, tùy chọn giới hạn theo một chủ sở hữu."""
         sql = "select count(*) from async_thread_handles"
         params: list[Any] = []
         if owner_user_id:
@@ -452,6 +473,7 @@ class AsyncThreadRegistry:
         thread_key: str | None = None,
         owner_user_id: str | None = None,
     ) -> int:
+        """Count logged events, optionally scoped by thread and owner / Đếm các sự kiện đã ghi, tùy chọn giới hạn theo thread và chủ sở hữu."""
         sql, params = _event_query(
             "select count(*)",
             thread_key=thread_key,
@@ -467,6 +489,7 @@ class AsyncThreadRegistry:
         owner_user_id: str | None = None,
         limit: int = 20,
     ) -> list[AsyncThreadEventLog]:
+        """List recent event log rows newest first / Liệt kê các hàng nhật ký sự kiện gần đây, mới nhất trước."""
         limit = max(1, min(int(limit or 20), 50))
         sql, params = _event_query(
             """
@@ -488,6 +511,7 @@ class AsyncThreadRegistry:
         event_id: str,
         owner_user_id: str | None = None,
     ) -> AsyncThreadEventLog | None:
+        """Return the newest logged event matching a sanitized event id / Trả về sự kiện đã ghi mới nhất khớp với một event id đã làm sạch."""
         safe_id = safe_event_id(event_id)
         if not safe_id:
             return None
@@ -517,6 +541,11 @@ class AsyncThreadRegistry:
 
         Cutoffs are UTC ISO strings from utc_now-style formatting. Lexicographic
         comparison is intentional for this fixed-width timestamp format.
+
+        Dọn các hàng chẩn đoán/khử trùng lặp cũ cho một chủ sở hữu.
+
+        Các mốc cắt là chuỗi ISO UTC theo định dạng kiểu utc_now. So sánh từ
+        điển là cố ý cho định dạng timestamp cố định chiều rộng này.
         """
         if not owner_user_id:
             return {"dry_run": dry_run, "event_log": 0, "seen_events": 0, "owner_scoped": False}
@@ -580,6 +609,7 @@ class AsyncThreadRegistry:
         }
 
     def set_enabled(self, thread_key: str, enabled: bool) -> bool:
+        """Enable or disable a handle; True when a row changed / Bật hoặc tắt một handle; True khi một hàng thay đổi."""
         with self._connect() as conn:
             cur = conn.execute(
                 "update async_thread_handles set enabled = ?, updated_at = ? where thread_key = ?",
@@ -588,6 +618,7 @@ class AsyncThreadRegistry:
             return cur.rowcount > 0
 
     def rotate_secret(self, thread_key: str) -> AsyncThreadHandle | None:
+        """Replace a handle's HMAC secret and return the refreshed handle / Thay bí mật HMAC của một handle và trả về handle đã làm mới."""
         new_secret = secrets.token_urlsafe(32)
         with self._connect() as conn:
             cur = conn.execute(
@@ -599,10 +630,11 @@ class AsyncThreadRegistry:
         return self.get_handle(thread_key)
 
     def revoke(self, thread_key: str) -> bool:
+        """Disable a handle by clearing its enabled flag / Tắt một handle bằng cách xóa cờ enabled của nó."""
         return self.set_enabled(thread_key, False)
 
     def mark_seen(self, *, producer_id: str, event_id: str, thread_key: str) -> bool:
-        """Return True only for the first sighting of an event id."""
+        """Return True only for the first sighting of an event id. / Trả về True chỉ cho lần thấy đầu tiên của một event id."""
         try:
             with self._connect() as conn:
                 conn.execute(
@@ -614,6 +646,7 @@ class AsyncThreadRegistry:
             return False
 
     def has_seen(self, *, producer_id: str, event_id: str) -> bool:
+        """Return True when an event id is already recorded / Trả về True khi một event id đã được ghi nhận."""
         with self._connect() as conn:
             row = conn.execute(
                 "select 1 from seen_events where producer_id = ? and event_id = ? limit 1",
@@ -622,7 +655,7 @@ class AsyncThreadRegistry:
         return row is not None
 
     def forget_seen(self, *, producer_id: str, event_id: str) -> None:
-        """Remove a seen marker after dispatch failure so producers can retry."""
+        """Remove a seen marker after dispatch failure so producers can retry. / Xóa dấu đã thấy sau khi chuyển phát thất bại để producer có thể thử lại."""
         with self._connect() as conn:
             conn.execute(
                 "delete from seen_events where producer_id = ? and event_id = ?",
@@ -640,6 +673,7 @@ class AsyncThreadRegistry:
         summary: str | None = None,
         detail: dict[str, Any] | None = None,
     ) -> None:
+        """Append one sanitized outcome row to the event log / Thêm một hàng kết quả đã làm sạch vào nhật ký sự kiện."""
         detail_json = json.dumps(sanitize_event_detail(detail), sort_keys=True, separators=(",", ":"))
         with self._connect() as conn:
             conn.execute(
@@ -666,6 +700,7 @@ class AsyncThreadRegistry:
         data: dict[str, Any] | Mapping[str, Any],
         fields: Mapping[str, str],
     ) -> AsyncThreadWorkflowState | None:
+        """Apply a normalized workflow event and upsert the thread's workflow state / Áp dụng một sự kiện workflow đã chuẩn hóa và upsert trạng thái workflow của thread."""
         normalized = normalize_workflow_event(data, fields)
         if normalized is None:
             return None
@@ -726,6 +761,7 @@ class AsyncThreadRegistry:
         return _row_to_workflow_state(row) if row else None
 
     def get_workflow_state(self, *, thread_key: str, workflow_id: str) -> AsyncThreadWorkflowState | None:
+        """Return one workflow state row by thread key and workflow id / Trả về một hàng trạng thái workflow theo thread key và workflow id."""
         with self._connect() as conn:
             row = conn.execute(
                 "select * from workflow_state where thread_key = ? and workflow_id = ?",
@@ -740,6 +776,7 @@ class AsyncThreadRegistry:
         owner_user_id: str | None = None,
         limit: int = 20,
     ) -> list[AsyncThreadWorkflowState]:
+        """List workflow states newest first, optionally scoped by thread or owner / Liệt kê các trạng thái workflow mới nhất trước, tùy chọn theo thread hoặc chủ sở hữu."""
         limit = max(1, min(int(limit or 20), 50))
         sql = "select w.* from workflow_state w"
         params: list[Any] = []
@@ -760,6 +797,7 @@ class AsyncThreadRegistry:
         return [_row_to_workflow_state(row) for row in rows]
 
     def count_workflow_states(self, *, owner_user_id: str | None = None) -> int:
+        """Count workflow states, optionally scoped to one owner / Đếm các trạng thái workflow, tùy chọn theo một chủ sở hữu."""
         sql = "select count(*) from workflow_state w"
         params: list[Any] = []
         if owner_user_id:
@@ -783,6 +821,7 @@ class AsyncThreadRegistry:
         delivery_policy: str = "agent_queue",
         status: str = "active",
     ) -> AsyncThreadSourceBinding:
+        """Create a durable source binding for an owned listener handle / Tạo một binding nguồn bền vững cho một handle listener thuộc sở hữu."""
         owner_user_id = str(owner_user_id or "")
         if not owner_user_id:
             raise ValueError("owner_user_id is required")
@@ -827,6 +866,7 @@ class AsyncThreadRegistry:
         return binding
 
     def get_source_binding(self, *, binding_id: str, owner_user_id: str | None = None) -> AsyncThreadSourceBinding | None:
+        """Return one source binding by id, optionally scoped to an owner / Trả về một binding nguồn theo id, tùy chọn theo chủ sở hữu."""
         sql = "select * from source_bindings where binding_id = ?"
         params: list[Any] = [str(binding_id or "")]
         if owner_user_id:
@@ -844,6 +884,7 @@ class AsyncThreadRegistry:
         include_retired: bool = False,
         limit: int = 50,
     ) -> list[AsyncThreadSourceBinding]:
+        """List source bindings with optional owner/source filters / Liệt kê các binding nguồn với bộ lọc chủ sở hữu/nguồn tùy chọn."""
         limit = max(1, min(int(limit or 50), 100))
         sql = "select * from source_bindings"
         params: list[Any] = []
@@ -865,6 +906,7 @@ class AsyncThreadRegistry:
         return [_row_to_source_binding(row) for row in rows]
 
     def set_source_binding_status(self, *, binding_id: str, owner_user_id: str, status: str) -> bool:
+        """Update a binding's status; True when a row changed / Cập nhật trạng thái của một binding; True khi một hàng thay đổi."""
         if status not in SOURCE_BINDING_STATUSES or not owner_user_id:
             return False
         with self._connect() as conn:
@@ -879,7 +921,7 @@ class AsyncThreadRegistry:
             return cur.rowcount > 0
 
     def advance_source_binding_cursor(self, *, binding_id: str, upstream_event_id: int) -> bool:
-        """Advance a binding cursor monotonically after terminal-safe outbox rows."""
+        """Advance a binding cursor monotonically after terminal-safe outbox rows. / Đẩy con trỏ binding một cách đơn điệu sau các hàng outbox an toàn đầu-cuối."""
 
         event_id = max(0, int(upstream_event_id or 0))
         with self._connect() as conn:
@@ -913,7 +955,7 @@ class AsyncThreadRegistry:
         action: str,
         envelope: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Persist a pending outbox row before emitting an ATH event."""
+        """Persist a pending outbox row before emitting an ATH event. / Lưu một hàng outbox đang chờ trước khi phát một sự kiện ATH."""
 
         row_id = max(0, int(upstream_event_id or 0))
         now = utc_now()
@@ -954,7 +996,7 @@ class AsyncThreadRegistry:
         receiver_status: str = "",
         increment_attempts: bool = False,
     ) -> bool:
-        """Update one outbox row after emit/suppress/coalesce handling."""
+        """Update one outbox row after emit/suppress/coalesce handling. / Cập nhật một hàng outbox sau khi xử lý phát/đàn áp/gộp."""
 
         safe_status = _clean_token(status, default="pending")
         try:
@@ -987,6 +1029,7 @@ class AsyncThreadRegistry:
             return cur.rowcount > 0
 
     def source_binding_outbox_status(self, *, binding_id: str) -> dict[str, Any]:
+        """Summarize outbox status counts and the newest row for one binding / Tổng hợp số đếm trạng thái outbox và hàng mới nhất cho một binding."""
         with self._connect() as conn:
             rows = conn.execute(
                 "select status, count(*) as count from source_binding_outbox where binding_id = ? group by status",
@@ -1007,6 +1050,7 @@ class AsyncThreadRegistry:
         return payload
 
     def source_binding_compatibility(self, binding: AsyncThreadSourceBinding) -> dict[str, Any]:
+        """Evaluate whether a binding can still deliver to its listener (fail-closed) / Đánh giá xem một binding còn thể chuyển tới listener của nó không (fail-closed)."""
         handle = self.get_handle(binding.listener_thread_key)
         base = {
             "listenerThreadKey": binding.listener_thread_key,
@@ -1043,9 +1087,11 @@ class AsyncThreadRegistry:
         return {**base, "valid": True, "failClosed": False, "reason": "ok"}
 
     def latest_terminal_event(self, *, thread_key: str) -> AsyncThreadEventLog | None:
+        """Return the newest terminal event for one thread key / Trả về sự kiện kết thúc mới nhất cho một thread key."""
         return self.latest_terminal_events(thread_keys=[thread_key]).get(thread_key)
 
     def latest_terminal_events(self, *, thread_keys: Iterable[str]) -> dict[str, AsyncThreadEventLog]:
+        """Return the newest terminal event for each requested thread key / Trả về sự kiện kết thúc mới nhất cho mỗi thread key được yêu cầu."""
         keys = [str(key) for key in dict.fromkeys(thread_keys) if str(key)]
         if not keys:
             return {}
@@ -1069,6 +1115,7 @@ class AsyncThreadRegistry:
         return {str(row["thread_key"]): _row_to_event(row) for row in rows}
 
     def list_stale_terminal_handles(self, *, owner_user_id: str | None = None) -> list[tuple[AsyncThreadHandle, AsyncThreadEventLog]]:
+        """List enabled handles whose terminal event left them active / Liệt kê các handle đang bật mà sự kiện kết thúc vẫn để chúng hoạt động."""
         handles = self.list_handles(owner_user_id=owner_user_id, include_disabled=False)
         terminal_by_thread = self.latest_terminal_events(thread_keys=[handle.thread_key for handle in handles])
         stale: list[tuple[AsyncThreadHandle, AsyncThreadEventLog]] = []
@@ -1237,6 +1284,7 @@ def _event_query(
 
 
 def sanitize_event_detail(detail: dict[str, Any] | None) -> dict[str, Any]:
+    """Filter an event detail mapping down to allow-listed, redacted values / Lọc một ánh xạ chi tiết sự kiện về các giá trị được cho phép và đã che giấu."""
     if not isinstance(detail, dict):
         return {}
     sanitized: dict[str, Any] = {}
@@ -1289,6 +1337,7 @@ def _sanitize_lifecycle_policy(value: dict[str, Any]) -> dict[str, Any]:
 
 
 def safe_session_key_hash(session_key: str | None) -> str:
+    """Return a short SHA-256 hash of a session key, or an empty string / Trả về băm SHA-256 ngắn của một session key, hoặc chuỗi rỗng."""
     if not session_key:
         return ""
     return hashlib.sha256(session_key.encode("utf-8")).hexdigest()[:12]

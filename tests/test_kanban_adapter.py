@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import sys
 
 import pytest
 
@@ -101,6 +102,8 @@ def test_read_kanban_task_events_since_cursor_and_transform_material_events_safe
 
 @pytest.mark.parametrize("filename", ["has?mark.db", "has#hash.db", "has%percent.db", "inject?mode=rwc.db"])
 def test_read_kanban_task_events_escapes_reserved_uri_characters_without_creating_sibling_files(tmp_path, filename):
+    if sys.platform == "win32" and "?" in filename:
+        pytest.skip("Windows cannot create filenames containing '?'")
     board_db = tmp_path / filename
     _make_board_db(board_db)
 
@@ -162,6 +165,7 @@ def test_kanban_transform_suppresses_noise_and_maps_review_required_blockers(tmp
     assert blocked_kind_filter["reason"] == "event_type_not_allowed"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="fixture filename contains '?' which Windows cannot create")
 def test_kanban_dry_run_reports_counts_cursor_and_malformed_payloads_without_advancing(tmp_path):
     board_dir = tmp_path / "board"
     board_dir.mkdir()

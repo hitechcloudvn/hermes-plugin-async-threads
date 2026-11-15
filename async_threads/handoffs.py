@@ -1,4 +1,7 @@
-"""Producer handoff artifacts for signed async-thread event emitters."""
+"""Producer handoff artifacts for signed async-thread event emitters.
+
+Các artifact bàn giao cho producer cho các bộ phát sự kiện thread bất đồng bộ đã ký.
+"""
 
 from __future__ import annotations
 
@@ -33,6 +36,11 @@ def build_producer_handoff(
 
     The default result is safe for normal model/tool output: it contains file
     references and copyable snippets, but not the literal HMAC secret.
+
+    Xây dựng một bản bàn giao hướng tới producer cho một listener đang hoạt động.
+
+    Kết quả mặc định an toàn cho đầu ra mô hình/công cụ thông thường: nó chứa các
+    tham chiếu file và đoạn mã có thể sao chép, nhưng không chứa bí mật HMAC trực tiếp.
     """
 
     normalized_mode = _normalize_mode(mode)
@@ -106,6 +114,7 @@ def write_handoff_files(
     event_type: str,
     root: str | Path | None = None,
 ) -> dict[str, Any]:
+    """Write handoff config and emitter script files with private permissions / Ghi các file cấu hình bàn giao và script emitter với quyền riêng tư."""
     base = handoff_root(root)
     directory = base / _safe_path_token(handle.thread_key)
     _mkdir_private(base)
@@ -145,6 +154,7 @@ def write_handoff_files(
 
 
 def handoff_root(root: str | Path | None = None) -> Path:
+    """Resolve the directory that stores producer handoff artifacts / Xác định thư mục lưu các artifact bàn giao producer."""
     if root:
         return Path(root).expanduser().resolve()
     try:
@@ -157,6 +167,7 @@ def handoff_root(root: str | Path | None = None) -> Path:
 
 
 def handoff_root_from_config(config: Any | None = None) -> Path:
+    """Resolve the handoff root directory from plugin config / Xác định thư mục gốc bàn giao từ cấu hình plugin."""
     extra = getattr(config, "extra", {}) or {}
     configured = extra.get("handoff_root") or extra.get("handoffs_root") or extra.get("emitter_handoff_root")
     return handoff_root(configured)

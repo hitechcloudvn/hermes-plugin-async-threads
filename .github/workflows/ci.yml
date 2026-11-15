@@ -1,5 +1,6 @@
 name: CI
 
+# Song ngữ: Kiểm thử tự động / Automated checks
 on:
   push:
     branches: [main]
@@ -7,9 +8,39 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  test:
+    name: Kiểm thử / Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: NousResearch/hermes-agent
+          path: .hermes-agent
+
+      - name: Cài Python / Setup Python (Python ${{ matrix.python-version }})
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Cài phụ thuộc kiểm thử / Install test dependencies
+        run: python -m pip install --quiet pytest pytest-asyncio PyYAML jsonschema aiohttp
+
+      - name: Kiểm thử / Test (Python ${{ matrix.python-version }})
+        env:
+          HERMES_AGENT_PATH: ${{ github.workspace }}/.hermes-agent
+        run: python -m pytest -q
+
   quality:
-    name: Public quality gates
+    name: Kiểm tra chất lượng công khai / Public quality gates
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -20,16 +51,16 @@ jobs:
           python-version: "3.11"
       - uses: astral-sh/setup-uv@v8.2.0
 
-      - name: Lockfile is current
+      - name: Lockfile là mới nhất / Lockfile is current
         run: uv lock --check
 
-      - name: Gateway-free tests
+      - name: Kiểm thử không cần gateway / Gateway-free tests
         run: uv run --extra test pytest -q --confcutdir=tests --rootdir=tests tests/test_security.py tests/test_profile_lane.py tests/test_registry.py tests/test_docs_agent_first.py
 
-      - name: Build wheel and source distribution
+      - name: Đóng gói wheel và sdist / Build wheel and source distribution
         run: uv build
 
-      - name: Inspect wheel contents and plugin entry point
+      - name: Kiểm tra nội dung wheel và entry point / Inspect wheel contents and plugin entry point
         run: |
           python - <<'PY'
           import glob
@@ -54,7 +85,7 @@ jobs:
               print(f'wheel ok: {wheel}')
           PY
 
-      - name: Installed wheel advertises plugin entry point
+      - name: Wheel đã cài quảng bá entry point / Installed wheel advertises plugin entry point
         run: |
           python -m venv /tmp/ath-wheel-smoke
           /tmp/ath-wheel-smoke/bin/pip install -q dist/*.whl
@@ -66,10 +97,10 @@ jobs:
           print('entry point metadata ok:', matches[0])
           PY
 
-      - name: Validate public event schema and JSON examples
+      - name: Kiểm tra schema sự kiện và ví dụ JSON / Validate public event schema and JSON examples
         run: uv run --with jsonschema python scripts/ci/validate_event_schema.py
 
-      - name: Public-docs internal-term smoke
+      - name: Rà thuật ngữ nội bộ trong docs công khai / Public-docs internal-term smoke
         run: |
           python - <<'PY'
           import re
@@ -99,7 +130,7 @@ jobs:
           print('public-docs internal-term smoke ok')
           PY
 
-      - name: Whitespace diff check
+      - name: Kiểm tra khoảng trắng / Whitespace diff check
         run: git diff --check origin/${{ github.base_ref || 'main' }}...HEAD
 
       - uses: actions/upload-artifact@v7
@@ -108,7 +139,7 @@ jobs:
           path: dist/*
 
   gateway-tests:
-    name: Hermes gateway-dependent tests
+    name: Kiểm thử cần Hermes gateway / Hermes gateway-dependent tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -123,22 +154,22 @@ jobs:
           python-version: "3.11"
       - uses: astral-sh/setup-uv@v8.2.0
 
-      - name: Full test suite with Hermes checkout
+      - name: Toàn bộ bộ test với bản checkout Hermes / Full test suite with Hermes checkout
         env:
           HERMES_AGENT_PATH: ${{ github.workspace }}/.hermes-agent
         run: uv run --extra test pytest -q
 
-      - name: Agent-tool scenario harness
+      - name: Harness kịch bản công cụ agent / Agent-tool scenario harness
         env:
           HERMES_AGENT_PATH: ${{ github.workspace }}/.hermes-agent
         run: uv run --extra test python scripts/ci/run_agent_tool_scenarios.py
 
-      - name: Loop-signal scenario harness
+      - name: Harness kịch bản tín hiệu loop / Loop-signal scenario harness
         env:
           HERMES_AGENT_PATH: ${{ github.workspace }}/.hermes-agent
         run: uv run --extra test python scripts/ci/run_loop_scenarios.py
 
-      - name: Built wheel plugin entry point loads with Hermes checkout
+      - name: Entry point plugin của wheel nạp được với Hermes / Built wheel plugin entry point loads with Hermes checkout
         env:
           HERMES_AGENT_PATH: ${{ github.workspace }}/.hermes-agent
         run: |

@@ -1,4 +1,7 @@
-"""Hermes plugin registration for async-thread continuation."""
+"""Hermes plugin registration for async-thread continuation.
+
+Đăng ký plugin Hermes cho phần nối tiếp thread bất đồng bộ.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +11,10 @@ from .tools import register_tools
 
 
 def register(ctx) -> None:
-    """Register the async-thread receiver platform and /ath gateway hook."""
+    """Register the async-thread receiver platform and /ath gateway hook.
+
+    Đăng ký nền tảng nhận thread bất đồng bộ và hook gateway /ath.
+    """
     ctx.register_platform(
         name="async_threads",
         label="Async Threads",

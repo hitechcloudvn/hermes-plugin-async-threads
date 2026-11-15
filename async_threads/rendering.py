@@ -1,4 +1,7 @@
-"""Render trusted continuation messages from authenticated async-thread events."""
+"""Render trusted continuation messages from authenticated async-thread events.
+
+Hiển thị các thông điệp nối tiếp đáng tin từ các sự kiện thread bất đồng bộ đã xác thực.
+"""
 
 from __future__ import annotations
 
@@ -63,6 +66,11 @@ def render_event_message(data: Any, *, event_type: str, producer_id: str, summar
 
     The route/producer authentication is trusted enough to wake the session;
     payload text is still untrusted data and is framed that way for the agent.
+
+    Trả về đoạn văn bản được tiêm vào phiên Hermes hiện có.
+
+    Việc xác thực tuyến/producer đủ tin cậy để đánh thức phiên; văn bản payload
+    vẫn là dữ liệu không đáng tin và được đóng khung như vậy cho agent.
     """
     if not isinstance(data, Mapping):
         data = {}
@@ -185,6 +193,7 @@ def _object_or_empty(value: Any) -> dict[str, Any]:
 
 
 def tail_mode_from_event(data: Any) -> str:
+    """Resolve the tail mode (none/compact/debug) declared by an event / Xác định chế độ tail (none/compact/debug) mà một sự kiện khai báo."""
     if not isinstance(data, Mapping):
         return "compact"
     payload = data.get("payload", {})

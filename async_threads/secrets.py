@@ -4,6 +4,13 @@ The receiver still stores the HMAC secret in SQLite because it must validate
 inbound events. This module controls the producer-facing copy of that secret:
 files live under Hermes profile data by default, are chmod 0600 on POSIX, and
 callers only render references/paths, never literal secret values.
+
+Các artifact vật liệu bí mật cho producer thread bất đồng bộ.
+
+Bên nhận vẫn lưu bí mật HMAC trong SQLite vì cần xác thực sự kiện đến. Module
+này kiểm soát bản sao bí mật hướng tới producer: các file theo mặc định nằm
+dưới dữ liệu profile Hermes, được chmod 0600 trên POSIX, và người gọi chỉ hiển
+thị tham chiếu/đường dẫn, không bao giờ hiện giá trị bí mật trực tiếp.
 """
 
 from __future__ import annotations
@@ -19,12 +26,15 @@ from .registry import AsyncThreadHandle
 
 @dataclass(frozen=True)
 class SecretArtifact:
+    """File handles and paths for one producer-facing secret bundle / Các handle file và đường dẫn cho một bó bí mật hướng tới producer."""
+
     thread_key: str
     directory: Path
     secret_file: Path
     contract_file: Path
 
     def public_ref(self, *, available: bool = True) -> dict[str, Any]:
+        """Return a secret-free public reference to the artifact / Trả về tham chiếu công khai không lộ bí mật tới artifact."""
         return {
             "available": available,
             "returned": False,
@@ -41,7 +51,10 @@ def write_secret_artifact(
     event_url: str = "",
     root: str | Path | None = None,
 ) -> SecretArtifact:
-    """Write producer-facing secret material outside the checkout."""
+    """Write producer-facing secret material outside the checkout.
+
+    Ghi vật liệu bí mật hướng tới producer ở ngoài checkout.
+    """
 
     base = _secret_root(root)
     directory = base / _safe_path_token(handle.thread_key)
@@ -81,7 +94,10 @@ def describe_secret_artifact(
     root: str | Path | None = None,
     ensure: bool = True,
 ) -> dict[str, Any]:
-    """Return a non-secret producer-facing reference for a handle."""
+    """Return a non-secret producer-facing reference for a handle.
+
+    Trả về tham chiếu hướng tới producer, không lộ bí mật, cho một handle.
+    """
 
     if ensure:
         artifact = write_secret_artifact(handle, event_url=event_url, root=root)
@@ -93,7 +109,10 @@ def describe_secret_artifact(
 
 
 def remove_secret_artifact(thread_key: str, *, root: str | Path | None = None) -> bool:
-    """Best-effort removal of producer-facing secret material."""
+    """Best-effort removal of producer-facing secret material.
+
+    Xóa vật liệu bí mật hướng tới producer theo khả năng tốt nhất.
+    """
 
     directory = _secret_root(root) / _safe_path_token(thread_key)
     removed = False
@@ -112,6 +131,7 @@ def remove_secret_artifact(thread_key: str, *, root: str | Path | None = None) -
 
 
 def secret_root_from_config(config: Any | None = None) -> Path:
+    """Resolve the secret root directory from plugin config / Xác định thư mục gốc chứa bí mật từ cấu hình plugin."""
     extra = getattr(config, "extra", {}) or {}
     configured = extra.get("secret_root") or extra.get("secrets_root") or extra.get("emitter_root")
     return _secret_root(configured)

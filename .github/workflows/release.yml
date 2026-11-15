@@ -1,0 +1,72 @@
+name: Release
+
+# Song ngữ: Phát hành bản phát hành GitHub khi đẩy tag v* /
+# Publish a GitHub Release when a v* tag is pushed (built by CI, not locally).
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Phát hành / Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          repository: NousResearch/hermes-agent
+          path: .hermes-agent
+
+      - name: Cài Python / Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Kiểm tra trước khi phát hành / Pre-release checks
+        run: |
+          python - <<'PY'
+          import sys
+          try:
+              import yaml
+          except ImportError:
+              import subprocess
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "pyyaml", "-q"])
+              import yaml
+          data = yaml.safe_load(open("plugin.yaml", encoding="utf-8"))
+          tag = "${GITHUB_REF_NAME}".lstrip("v")
+          print(f"tag={tag} plugin.yaml version={data.get('version')}")
+          if tag != str(data.get("version")):
+              sys.exit(f"::error::Tag v{tag} != plugin.yaml version {data.get('version')}")
+          PY
+
+      - name: Kiểm thử / Test
+        env:
+          HERMES_AGENT_PATH: ${{ github.workspace }}/.hermes-agent
+        run: |
+          python -m pip install --quiet pytest pytest-asyncio PyYAML jsonschema aiohttp
+          python -m pytest -q
+
+      - name: Đóng gói / Build package
+        run: |
+          if [ -f pyproject.toml ]; then
+            python -m pip install --quiet build
+            python -m build
+          else
+            mkdir -p dist
+            git archive --format=zip --prefix="hermes-plugin-async-threads-${GITHUB_REF_NAME}/" \
+              -o "dist/hermes-plugin-async-threads-${GITHUB_REF_NAME}.zip" HEAD
+          fi
+
+      - name: Tạo GitHub Release / Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: hermes-plugin-async-threads ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*

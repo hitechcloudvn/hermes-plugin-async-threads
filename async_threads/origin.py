@@ -1,4 +1,7 @@
-"""Resolve the current gateway origin for model-facing ATH tools."""
+"""Resolve the current gateway origin for model-facing ATH tools.
+
+Xác định nguồn gateway hiện tại cho các công cụ ATH hướng mô hình.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +18,10 @@ LOCAL_ONLY_PLATFORMS = {"", "local", "cli", "api_server"}
 
 @dataclass(frozen=True)
 class OriginResolution:
-    """Result of resolving the active conversation origin."""
+    """Result of resolving the active conversation origin.
+
+    Kết quả xác định nguồn cuộc hội thoại đang hoạt động.
+    """
 
     ok: bool
     source: Any | None = None
@@ -30,6 +36,7 @@ class OriginResolution:
 
     @classmethod
     def unavailable(cls, message: str = "current gateway origin unavailable") -> "OriginResolution":
+        """Build a failed resolution with a remediation hint / Xây dựng một kết quả lỗi với gợi ý khắc phục."""
         return cls(
             ok=False,
             error=UNAVAILABLE_ERROR,
@@ -38,7 +45,10 @@ class OriginResolution:
         )
 
     def public_error(self) -> dict[str, Any]:
-        """Return a structured error safe for model-tool output."""
+        """Return a structured error safe for model-tool output.
+
+        Trả về lỗi có cấu trúc, an toàn cho đầu ra công cụ mô hình.
+        """
 
         if self.ok:
             return {"ok": True}
@@ -56,6 +66,13 @@ class OriginIndex:
     The persisted Hermes SessionStore / sessions.json remains the preferred
     source of truth. This index exists only as a last-resort bridge for tests or
     future host paths that can safely pass source metadata but not a store.
+
+    Chỉ mục dự phòng cục bộ theo tiến trình cho các bản ghi nguồn gateway đáng tin.
+
+    SessionStore / sessions.json được lưu của Hermes vẫn là nguồn sự thật ưu tiên.
+    Chỉ mục này chỉ tồn tại như một cầu nối phương án cuối cho các bài kiểm tra
+    hoặc đường dẫn host tương lai có thể truyền metadata nguồn một cách an toàn
+    nhưng không có store.
     """
 
     def __init__(self) -> None:
@@ -70,6 +87,7 @@ class OriginIndex:
         session_id: str = "",
         source_kind: str = "index",
     ) -> OriginResolution:
+        """Remember a trusted source in the index and return its resolution / Ghi nhớ một nguồn đáng tin trong chỉ mục và trả về kết quả xác định của nó."""
         resolution = _resolution_from_source(
             source,
             session_key=session_key,
@@ -85,6 +103,7 @@ class OriginIndex:
         return resolution
 
     def lookup(self, *, session_id: str = "", session_key: str = "") -> OriginResolution | None:
+        """Look up a remembered origin by session id or key / Tra cứu một nguồn đã ghi nhớ theo mã phiên hoặc khóa phiên."""
         if session_id and session_id in self._by_session_id:
             candidate = self._by_session_id[session_id]
             if _resolution_matches(candidate, session_id=session_id, session_key=session_key):
@@ -100,6 +119,7 @@ _ORIGIN_INDEX = OriginIndex()
 
 
 def get_origin_index() -> OriginIndex:
+    """Return the process-local fallback origin index / Trả về chỉ mục nguồn dự phòng cục bộ theo tiến trình."""
     return _ORIGIN_INDEX
 
 
@@ -128,6 +148,21 @@ def resolve_current_origin(
     This function does **not** parse arbitrary model/tool arguments as source
     metadata. A user-provided JSON blob saying `{platform: discord, ...}` is not
     proof of the current conversation.
+
+    Xác định nguồn gateway cho một thao tác ATH hướng mô hình.
+
+    Thứ tự giải quyết cố ý bảo thủ:
+
+    1. đối tượng nguồn đáng tin tường minh truyền qua tham số `source` chuyên dụng;
+    2. tra cứu SessionStore đang hoạt động theo session_id;
+    3. tra cứu SessionStore đang hoạt động theo session_key;
+    4. tra cứu sessions.json trong profile đã lưu;
+    5. chỉ mục nguồn đáng tin cục bộ của plugin;
+    6. các biến ngữ cảnh phiên Hermes cục bộ theo tác vụ.
+
+    Hàm này **không** phân tích các tham số tùy ý của mô hình/công cụ thành metadata
+    nguồn. Một blob JSON do người dùng cung cấp nói `{platform: discord, ...}` không
+    phải bằng chứng của cuộc hội thoại hiện tại.
     """
 
     context = dict(trusted_context or {})
@@ -186,7 +221,10 @@ def remember_gateway_origin(
     session_store: Any | None = None,
     origin_index: OriginIndex | None = None,
 ) -> OriginResolution:
-    """Remember a trusted gateway source in the process-local fallback index."""
+    """Remember a trusted gateway source in the process-local fallback index.
+
+    Ghi nhớ một nguồn gateway đáng tin trong chỉ mục dự phòng cục bộ theo tiến trình.
+    """
 
     actual_source = source if source is not None else getattr(event, "source", None)
     if actual_source is None:

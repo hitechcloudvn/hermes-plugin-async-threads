@@ -1,4 +1,7 @@
-"""Shared listener lifecycle service for slash commands and model tools."""
+"""Shared listener lifecycle service for slash commands and model tools.
+
+Dịch vụ vòng đời listener dùng chung cho lệnh slash và công cụ mô hình.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +20,10 @@ VALID_GATE_MODES = {"serial", "parallel"}
 
 
 class ListenValidationError(ValueError):
-    """Raised when a listener request cannot be normalized safely."""
+    """Raised when a listener request cannot be normalized safely.
+
+    Ném ra khi một yêu cầu listener không thể được chuẩn hóa một cách an toàn.
+    """
 
 
 @dataclass(frozen=True)
@@ -26,6 +32,11 @@ class ListenRequest:
 
     This is intentionally independent from `/ath` command parsing so model-facing
     tools can reuse the same lifecycle path without scraping command strings.
+
+    Yêu cầu tạo listener đã chuẩn hóa.
+
+    Cấu trúc này cố ý độc lập với việc phân tích lệnh `/ath` để các công cụ hướng
+    mô hình có thể dùng lại cùng đường dẫn vòng đời mà không phải cào chuỗi lệnh.
     """
 
     producer_id: str
@@ -51,6 +62,12 @@ class ListenResult:
     The registry handle still contains the receiver-side secret so inbound events
     can be validated. Callers that render user-facing output should prefer
     `public_summary()` or secret-file references instead of literal secret values.
+
+    Kết quả có cấu trúc từ việc tạo listener.
+
+    Handle trong registry vẫn chứa bí mật phía bên nhận để các sự kiện đến có thể
+    được xác thực. Người gọi hiển thị đầu ra cho người dùng nên ưu tiên
+    `public_summary()` hoặc tham chiếu file bí mật thay cho giá trị bí mật trực tiếp.
     """
 
     handle: AsyncThreadHandle
@@ -61,30 +78,39 @@ class ListenResult:
 
     @property
     def thread_key(self) -> str:
+        """Thread key of the handle / Khóa thread của handle."""
         return self.handle.thread_key
 
     @property
     def producer_id(self) -> str:
+        """Producer id of the handle / Mã producer của handle."""
         return self.handle.producer_id
 
     @property
     def allowed_event_types(self) -> tuple[str, ...]:
+        """Allowed event types of the handle / Các loại sự kiện được phép của handle."""
         return self.handle.allowed_event_types
 
     @property
     def policy(self) -> str:
+        """Dispatch policy of the handle / Chính sách phân phối của handle."""
         return self.handle.policy
 
     @property
     def ack_mode(self) -> str:
+        """Ack mode of the handle / Chế độ xác nhận của handle."""
         return self.handle.ack_mode
 
     @property
     def debounce_seconds(self) -> int:
+        """Debounce window in seconds / Cửa sổ debounce tính bằng giây."""
         return self.handle.debounce_seconds
 
     def public_summary(self) -> dict[str, Any]:
-        """Return non-secret structured data suitable for tool results."""
+        """Return non-secret structured data suitable for tool results.
+
+        Trả về dữ liệu có cấu trúc không lộ bí mật, phù hợp cho kết quả công cụ.
+        """
 
         return {
             "threadKey": self.handle.thread_key,
@@ -136,6 +162,12 @@ def create_listener(
     This function owns lifecycle normalization shared by the slash command and
     future model-facing tools. It deliberately does not return preformatted chat
     text.
+
+    Tạo một listener thread bất đồng bộ bền vững từ một yêu cầu đã chuẩn hóa.
+
+    Hàm này sở hữu việc chuẩn hóa vòng đời dùng chung cho lệnh slash và các công
+    cụ hướng mô hình trong tương lai. Nó cố ý không trả về văn bản chat định dạng
+    sẵn.
     """
 
     request = normalize_listen_request(
@@ -199,6 +231,7 @@ def normalize_listen_request(
     candidate_required: Iterable[str] = (),
     owner_user_id: str = "",
 ) -> ListenRequest:
+    """Validate and normalize raw listener arguments into a ListenRequest / Xác thực và chuẩn hóa các tham số listener thô thành một ListenRequest."""
     normalized_policy = str(policy or "agent_queue")
     if normalized_policy not in VALID_POLICIES:
         normalized_policy = "agent_queue"
@@ -252,6 +285,7 @@ def normalize_listen_request(
 
 
 def source_to_dict(source: Any) -> dict[str, Any]:
+    """Convert a gateway source object into a plain dict / Chuyển một đối tượng nguồn gateway thành dict thuần."""
     if source is None:
         raise ListenValidationError("current gateway source is unavailable.")
     if hasattr(source, "to_dict"):

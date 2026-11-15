@@ -1,4 +1,7 @@
-"""Model-facing tools for async-thread listener lifecycle management."""
+"""Model-facing tools for async-thread listener lifecycle management.
+
+Các công cụ hướng mô hình cho quản lý vòng đời listener thread bất đồng bộ.
+"""
 
 from __future__ import annotations
 
@@ -201,7 +204,7 @@ _DRY_RUN_SOURCE_BINDING_SCHEMA = {
 
 
 def register_tools(ctx: Any) -> None:
-    """Register model-facing ATH tools through PluginContext."""
+    """Register model-facing ATH tools through PluginContext. / Đăng ký các công cụ ATH hướng mô hình qua PluginContext."""
 
     ctx.register_tool(
         name="ath_create_listener",
@@ -302,6 +305,7 @@ def register_tools(ctx: Any) -> None:
 
 
 def ath_create_listener_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Create or reuse an async-thread listener for the current conversation / Tạo hoặc tái sử dụng listener thread bất đồng bộ cho cuộc hội thoại hiện tại."""
     registry, config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -366,6 +370,7 @@ def ath_create_listener_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_list_listeners_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """List async-thread listeners scoped to the current owner / Liệt kê các listener thread bất đồng bộ thuộc chủ sở hữu hiện tại."""
     registry, config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -398,6 +403,7 @@ def ath_list_listeners_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_get_listener_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Return one owner-scoped listener summary without secrets / Trả về tóm tắt một listener thuộc chủ sở hữu mà không kèm bí mật."""
     registry, config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -410,6 +416,7 @@ def ath_get_listener_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_retire_listener_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Retire an owner-scoped listener and remove its secret material / Thu hồi một listener thuộc chủ sở hữu và gỡ vật liệu bí mật của nó."""
     registry, config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -424,6 +431,7 @@ def ath_retire_listener_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_rotate_listener_secret_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Rotate the signing secret of an owner-scoped listener / Đổi khóa ký của một listener thuộc chủ sở hữu."""
     registry, config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -449,6 +457,7 @@ def ath_rotate_listener_secret_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_generate_producer_handoff_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Generate a safe producer handoff for an owner-scoped listener / Tạo bản bàn giao producer an toàn cho một listener thuộc chủ sở hữu."""
     registry, config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -485,6 +494,7 @@ def ath_generate_producer_handoff_tool(args: dict[str, Any], **kwargs: Any) -> s
 
 
 def ath_trace_event_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Return delivery diagnostics for one event or recent events / Trả về chẩn đoán chuyển phát cho một sự kiện hoặc các sự kiện gần đây."""
     registry, _config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -508,6 +518,7 @@ def ath_trace_event_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_create_source_binding_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Create a source binding from an upstream source to an existing listener / Tạo binding nguồn từ một nguồn thượng nguồn tới listener hiện có."""
     registry, _config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -523,6 +534,7 @@ def ath_create_source_binding_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_list_source_bindings_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """List owner-scoped source bindings with redacted config / Liệt kê các binding nguồn thuộc chủ sở hữu với cấu hình đã che."""
     registry, _config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -539,6 +551,7 @@ def ath_list_source_bindings_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_get_source_binding_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Return one owner-scoped source binding and its compatibility / Trả về một binding nguồn thuộc chủ sở hữu và tính tương thích của nó."""
     registry, _config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -552,6 +565,7 @@ def ath_get_source_binding_tool(args: dict[str, Any], **kwargs: Any) -> str:
 
 
 def ath_set_source_binding_status_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Pause, resume, or retire an owner-scoped source binding / Tạm dừng, tiếp tục, hoặc thu hồi một binding nguồn thuộc chủ sở hữu."""
     registry, _config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:
@@ -570,6 +584,7 @@ def ath_set_source_binding_status_tool(args: dict[str, Any], **kwargs: Any) -> s
 
 
 def ath_dry_run_source_binding_tool(args: dict[str, Any], **kwargs: Any) -> str:
+    """Preview a source binding without sending events or advancing its cursor / Xem trước một binding nguồn mà không gửi sự kiện hay đẩy con trỏ."""
     registry, _config = _registry_and_config(kwargs)
     origin = _resolve_origin(kwargs)
     if not origin.ok:

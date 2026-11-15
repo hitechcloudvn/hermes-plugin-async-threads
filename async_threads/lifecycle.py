@@ -1,4 +1,7 @@
-"""Listener lifecycle policy and terminal-event detection."""
+"""Listener lifecycle policy and terminal-event detection.
+
+Chính sách vòng đời listener và phát hiện sự kiện kết thúc.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +26,13 @@ class LifecyclePolicy:
     Terminal detection is conservative by default: only explicit workflow-ish
     terminal event names/stages count. Plain ``producer.finished`` remains a
     normal completion event unless the listener declares it terminal.
+
+    Hành vi vòng đời cho các listener thread bất đồng bộ tạm thời.
+
+    Phát hiện trạng thái kết thúc theo mặc định là bảo thủ: chỉ các tên sự kiện /
+    giai đoạn kết thúc kiểu workflow tường minh được tính. ``producer.finished``
+    thông thường vẫn là sự kiện hoàn thành bình thường, trừ khi listener khai
+    báo nó là kết thúc.
     """
 
     terminal_event_types: tuple[str, ...] = DEFAULT_TERMINAL_EVENT_PATTERNS
@@ -32,6 +42,7 @@ class LifecyclePolicy:
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any] | None) -> "LifecyclePolicy":
+        """Build a lifecycle policy from a mapping with snake/camel-case keys / Xây dựng chính sách vòng đời từ mapping với khóa snake/camel-case."""
         if not isinstance(value, Mapping):
             return cls()
         raw_types = _first_non_none(value, "terminal_event_types", "terminalEventTypes")
@@ -45,6 +56,7 @@ class LifecyclePolicy:
 
     @classmethod
     def from_json(cls, value: str | None) -> "LifecyclePolicy":
+        """Build a lifecycle policy from a JSON string, falling back to defaults / Xây dựng chính sách vòng đời từ chuỗi JSON, quay về mặc định khi lỗi."""
         if not value:
             return cls()
         try:
@@ -54,6 +66,7 @@ class LifecyclePolicy:
         return cls.from_mapping(parsed if isinstance(parsed, Mapping) else None)
 
     def to_mapping(self) -> dict[str, Any]:
+        """Serialize the policy to a plain mapping / Chuyển chính sách thành mapping thuần."""
         return {
             "terminal_event_types": list(self.terminal_event_types),
             "terminal_stages": list(self.terminal_stages),
@@ -62,9 +75,11 @@ class LifecyclePolicy:
         }
 
     def to_json(self) -> str:
+        """Serialize the policy to a compact JSON string / Chuyển chính sách thành chuỗi JSON gọn."""
         return json.dumps(self.to_mapping(), sort_keys=True, separators=(",", ":"))
 
     def public_summary(self) -> dict[str, Any]:
+        """Return a public-facing summary of the policy / Trả về tóm tắt công khai của chính sách."""
         return {
             "terminalEventTypes": list(self.terminal_event_types),
             "terminalStages": list(self.terminal_stages),
@@ -74,6 +89,7 @@ class LifecyclePolicy:
 
 
 def is_terminal_event(data: Mapping[str, Any], fields: Mapping[str, str], policy: LifecyclePolicy) -> bool:
+    """Return whether an event matches the policy's terminal patterns or stages / Trả về liệu một sự kiện có khớp mẫu hoặc giai đoạn kết thúc của chính sách hay không."""
     event_type = str(fields.get("event_type") or "").strip().lower()
     if event_type and any(_matches_event_pattern(event_type, pattern) for pattern in policy.terminal_event_types):
         return True
@@ -82,6 +98,7 @@ def is_terminal_event(data: Mapping[str, Any], fields: Mapping[str, str], policy
 
 
 def terminal_action(policy: LifecyclePolicy) -> str:
+    """Return the configured terminal action name for a policy / Trả về tên hành động kết thúc đã cấu hình cho một chính sách."""
     if policy.shared_listener:
         return "shared_listener_kept_enabled"
     if policy.auto_retire_on_terminal:

@@ -33,7 +33,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Cài phụ thuộc kiểm thử / Install test dependencies
-        run: python -m pip install --quiet pytest pytest-asyncio PyYAML jsonschema aiohttp httpx ruamel.yaml
+        run: python -m pip install --quiet pytest pytest-asyncio PyYAML jsonschema aiohttp httpx ruamel.yaml pydantic
 
       - name: Kiểm thử / Test (Python ${{ matrix.python-version }})
         env:
@@ -176,7 +176,7 @@ jobs:
         run: |
           uv build
           python -m venv /tmp/ath-wheel-load
-          /tmp/ath-wheel-load/bin/pip install -q dist/*.whl PyYAML httpx ruamel.yaml
+          /tmp/ath-wheel-load/bin/pip install -q dist/*.whl PyYAML httpx ruamel.yaml pydantic
           cd /tmp
           PYTHONPATH="$HERMES_AGENT_PATH" /tmp/ath-wheel-load/bin/python - <<'PY'
           from importlib.metadata import entry_points
